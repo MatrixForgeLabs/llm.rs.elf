@@ -1,0 +1,21 @@
+[package]
+name = "bare-metal-llm-kernel"
+version = "0.1.0"
+license = "MIT"
+edition = "2024"
+publish = false
+
+[dependencies]
+libm = "=0.2.15"
+font8x8 = { version = "=0.3.1", default-features = false, optional = true }
+
+[features]
+kernel = []
+chat-console = ["kernel", "dep:font8x8"]
+
+[[bin]]
+name = "kernel-x86"
+path = "src/bin/kernel-x86/main.rs"
+required-features = ["kernel"]
+test = false
+bench = false
