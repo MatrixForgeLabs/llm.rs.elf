@@ -53,6 +53,26 @@ The tested model is a separate **2.50 GiB** MiniCPM5-2B Q8_0 ZAPPM file. Downloa
 | [`src/bin/chat-runner.rs`](src/bin/chat-runner.rs), [`src/bin/host-runner.rs`](src/bin/host-runner.rs) | Hosted chat and token-level comparison |
 | [`tests/`](tests/), [`scripts/`](scripts/) | Generated fixtures, hosted tests and QEMU verification |
 
+## Boot time, image size, and inference metrics
+
+| Metric | Recorded result |
+|---|---:|
+| Full model ready, headless | 102.5 ms median across 10 QEMU boots |
+| Full model ready, graphical | 116.2 ms median across 10 QEMU boots |
+| Keyboard ready, graphical | **108.6 ms median** across a separate batch of 10 boots (92.4–119.8 ms) |
+| Model ready to keyboard ready, graphical | 3.02 ms median within the keyboard-ready batch |
+| Headless boot ELF | 59,112 bytes |
+| Graphical boot ELF, size profile | **72,536 bytes** |
+| Graphical boot ELF, speed profile | 96,376 bytes |
+| External MiniCPM5-2B Q8_0 weights | 2,684,620,800 bytes (2.50 GiB) |
+| Prefill throughput, decode throughput, and time to first token | No controlled benchmark published yet |
+
+Startup figures use QEMU 10.0.13 TCG, one qemu64 vCPU, 3 GiB of guest RAM, and the same pinned read-only NVDIMM weights. The host measures from QEMU launch to each serial marker, including emulator and firmware startup. Model ready means the guest has validated the model layout and allocated an inference session. Keyboard ready means the console accepts typing. Neither marker measures generation. The keyboard-ready batch differs from the paired headless/graphical batch, so the two columns should not be subtracted to calculate render time. To repeat these measurements, use [the startup measurement script](scripts/measure-console-startup.py).
+
+In an earlier paired QEMU experiment, the headless Rust prototype reached its model-ready marker in **87.9 ms median** versus **199.7 ms** for the pinned ASM Phase 06 build. The ELF files were **72,256** and **115,160 bytes**, respectively. Both used the same weights and QEMU settings across ten alternating pairs. Each kernel performed its own startup work. The Assembly build prepared a larger runtime context and initialized its graphical console, so the result describes those two configurations. [Pinned ASM reference](https://github.com/alesha-pro/llm.asm/tree/cb3d23cc96f0e5e1274bc9c92691125b34b912f4/06-zero-app-os)
+
+For a future performance comparison, report **prefill tokens/s** for prompt processing, **decode tokens/s** for generated output after the first token, and **time to first token** for the user-visible wait. Compare identical model files, prompts, thread counts and caching conditions on the same hardware. The QEMU demo verifies inference and the UI.
+
 ## Alpha status
 
 - **Verified** under QEMU TCG on x86-64. The verification suite checks headless token parity, malformed-module rejection, exception reporting, and two graphical fixture turns. The full-model demo records a real generated answer.
