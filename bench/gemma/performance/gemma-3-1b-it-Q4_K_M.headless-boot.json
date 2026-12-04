@@ -1,0 +1,40 @@
+{
+  "model": "gemma-3-1b-it-Q4_K_M.gguf",
+  "image": "kernel-x86.multiboot.elf",
+  "image_bytes": 130696,
+  "qemu": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)",
+  "vcpus": 1,
+  "guest_ram_mib": 512,
+  "boot_samples": [
+    {
+      "launch_to_entry_ms": 243.65639600000577,
+      "entry_to_model_ready_ms": 48.81957999896258,
+      "launch_to_model_ready_ms": 292.47597599896835,
+      "boot_peak_qemu_rss_kib": 72764
+    },
+    {
+      "launch_to_entry_ms": 167.54592600045726,
+      "entry_to_model_ready_ms": 36.89633199974196,
+      "launch_to_model_ready_ms": 204.44225800019922,
+      "boot_peak_qemu_rss_kib": 72972
+    },
+    {
+      "launch_to_entry_ms": 127.5717030002852,
+      "entry_to_model_ready_ms": 37.365209000199684,
+      "launch_to_model_ready_ms": 164.93691200048488,
+      "boot_peak_qemu_rss_kib": 73144
+    },
+    {
+      "launch_to_entry_ms": 210.42882000074314,
+      "entry_to_model_ready_ms": 68.57766100074514,
+      "launch_to_model_ready_ms": 279.0064810014883,
+      "boot_peak_qemu_rss_kib": 72840
+    },
+    {
+      "launch_to_entry_ms": 87.71575900027528,
+      "entry_to_model_ready_ms": 51.507591999325086,
+      "launch_to_model_ready_ms": 139.22335099960037,
+      "boot_peak_qemu_rss_kib": 70616
+    }
+  ]
+}

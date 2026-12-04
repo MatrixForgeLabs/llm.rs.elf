@@ -1,0 +1,2 @@
+The orchid is a striking and elegant orchid-likeffeeled
+benchmark context=128 prompt_tokens=16 prefix_tokens=15 output_tokens=12 gguf_parse_ms=15.492 session_ready_ms=419.858 prefix_ms=21742.822 ttft_ms=27003.525 decode_ms=55293.066 peak_rss_kib=1530848

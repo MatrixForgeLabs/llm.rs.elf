@@ -1,0 +1,39 @@
+{
+  "model": "gemma-3-1b-it-Q4_K_M.gguf",
+  "image": "boot.elf",
+  "image_bytes": 218344,
+  "qemu": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)",
+  "vcpus": 1,
+  "guest_ram_mib": 512,
+  "boot_samples": [
+    {
+      "launch_to_entry_ms": 534.6591099951183,
+      "entry_to_keyboard_ms": 40.80475000228034,
+      "launch_to_keyboard_ms": 575.4638599973987,
+      "boot_peak_qemu_rss_kib": 193788
+    }
+  ],
+  "inference": {
+    "launch_to_entry_ms": 133.3427890058374,
+    "entry_to_keyboard_ms": 52.27427499630721,
+    "launch_to_keyboard_ms": 185.61706400214462,
+    "boot_peak_qemu_rss_kib": 193816,
+    "prompt": "story",
+    "submit_to_prefill_ms": 1420.9791169996606,
+    "submit_to_first_token_ms": 297769.90602700243,
+    "decode_tokens_per_second": 0.02850169869569691,
+    "visible_tokens": [
+      {
+        "id": 19058,
+        "since_submit_ms": 297769.90602700243
+      },
+      {
+        "id": 236764,
+        "since_submit_ms": 332855.5341040046
+      }
+    ],
+    "finish": "sample limit",
+    "inference_peak_qemu_rss_kib": 960112,
+    "heap_bytes": 22587448
+  }
+}

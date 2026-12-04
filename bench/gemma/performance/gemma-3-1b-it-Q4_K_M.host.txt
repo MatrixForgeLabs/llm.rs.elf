@@ -1,0 +1,2 @@
+Orchids are stunning and delicate flowers known for their vibrant
+benchmark context=128 prompt_tokens=16 prefix_tokens=15 output_tokens=12 gguf_parse_ms=8.302 session_ready_ms=150.657 prefix_ms=25369.936 ttft_ms=27551.616 decode_ms=21409.336 peak_rss_kib=809164

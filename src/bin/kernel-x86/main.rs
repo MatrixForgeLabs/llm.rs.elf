@@ -18,6 +18,8 @@ use bare_metal_llm_kernel::{
 use platform::{Serial, alloc, boot_model, exceptions, ticks};
 
 global_asm!(include_str!("boot.S"));
+#[cfg(feature = "gemma-smoke")]
+global_asm!(include_str!("gemma-fp.S"));
 
 #[unsafe(no_mangle)]
 extern "C" fn kernel_main(magic: u32, info: u32) -> ! {
@@ -33,6 +35,23 @@ extern "C" fn kernel_main(magic: u32, info: u32) -> ! {
         }
     };
     alloc::init();
+    #[cfg(feature = "gemma-smoke")]
+    if bytes.starts_with(b"GGUF") {
+        match bare_metal_llm_kernel::gguf::Model::parse(bytes) {
+            Ok(model) => {
+                #[cfg(feature = "gemma-chat")]
+                console::run_gemma(&model, &mut serial, |log| {
+                    gemma_self_test(&model, ticks(), log)
+                });
+                #[cfg(not(feature = "gemma-chat"))]
+                gemma_self_test(&model, entry, &mut serial);
+            }
+            Err(error) => {
+                let _ = writeln!(serial, "Gemma error {error:?}");
+            }
+        }
+        halt();
+    }
     let model = match Model::parse(bytes) {
         Ok(model) => model,
         Err(error) => fail(error, &mut serial),
@@ -58,6 +77,60 @@ extern "C" fn kernel_main(magic: u32, info: u32) -> ! {
     #[cfg(not(feature = "chat-console"))]
     self_test(&mut session, prompt, steps, entry, &mut serial);
     halt()
+}
+
+#[cfg(feature = "gemma-smoke")]
+fn gemma_self_test(model: &bare_metal_llm_kernel::gguf::Model<'_>, entry: u64, log: &mut Serial) {
+    match gemma_smoke(model, entry, log) {
+        Ok(()) => {
+            let _ = writeln!(log, "Gemma complete");
+        }
+        Err(error) => {
+            let _ = writeln!(log, "Gemma error {error:?}");
+        }
+    }
+}
+
+#[cfg(feature = "gemma-smoke")]
+fn gemma_smoke(
+    model: &bare_metal_llm_kernel::gguf::Model<'_>,
+    entry: u64,
+    serial: &mut Serial,
+) -> Result<(), bare_metal_llm_kernel::gemma::Error> {
+    use bare_metal_llm_kernel::gemma;
+
+    // Plain-text arithmetic turn, verified by the hosted tokenizer for the
+    // pinned Gemma 3 and Gemma 4 vocabularies.
+    const PROMPT: [usize; 22] = [
+        2, 105, 2364, 107, 3689, 563, 236743, 236778, 900, 236743, 236778, 236881, 25685, 607, 886,
+        1548, 236761, 106, 107, 105, 4368, 107,
+    ];
+    let mut session = gemma::Session::new(model, 32)?;
+    let _ = writeln!(
+        serial,
+        "Gemma model_ready_tsc_ticks {}",
+        ticks().wrapping_sub(entry)
+    );
+    for &token in &PROMPT[..PROMPT.len() - 1] {
+        session.prefill(token)?;
+    }
+    let mut input = PROMPT[PROMPT.len() - 1];
+    for index in 0..3 {
+        let token = greedy(session.step(input)?).ok_or(gemma::Error::Numeric)?;
+        if index == 0 {
+            let _ = writeln!(
+                serial,
+                "Gemma first_token_tsc_ticks {}",
+                ticks().wrapping_sub(entry)
+            );
+        }
+        let _ = writeln!(serial, "Gemma token {index} {token}");
+        if matches!(token, 1 | 106) {
+            break;
+        }
+        input = token;
+    }
+    Ok(())
 }
 
 fn fail(error: Error, serial: &mut Serial) -> ! {

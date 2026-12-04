@@ -1,0 +1,3 @@
+7e80021cf4d1c698a256785ab2cac9f348b147fb5f1fb71117384a86c32936d9  target/chat/x86_64-unknown-none/release/kernel-x86.multiboot.elf
+2ed69f9bae951391145f051f2a3b59b5c2a7f1c08a0e2947e331f1f4d995a8cf  target/gemma/x86_64-unknown-none/release/kernel-x86.multiboot.elf
+b2d50ce2678939f0a0e975f2e5f3d0c3a5805fd7393bbc3a5c12298a22a2b681  target/gemma-chat/x86_64-unknown-none/release/kernel-x86.multiboot.elf

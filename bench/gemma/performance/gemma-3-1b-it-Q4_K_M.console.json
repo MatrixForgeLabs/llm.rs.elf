@@ -1,0 +1,46 @@
+{
+  "model": "gemma-3-1b-it-Q4_K_M.gguf",
+  "image": "kernel-x86.multiboot.elf",
+  "image_bytes": 218520,
+  "qemu": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)",
+  "vcpus": 1,
+  "guest_ram_mib": 512,
+  "boot_samples": [
+    {
+      "launch_to_entry_ms": 229.53218200018455,
+      "entry_to_keyboard_ms": 55.23040300067805,
+      "launch_to_keyboard_ms": 284.7625850008626,
+      "boot_peak_qemu_rss_kib": 324804
+    }
+  ],
+  "inference": {
+    "launch_to_entry_ms": 219.8413360001723,
+    "entry_to_keyboard_ms": 30.90885299934598,
+    "launch_to_keyboard_ms": 250.7501889995183,
+    "boot_peak_qemu_rss_kib": 317132,
+    "prompt": "story",
+    "submit_to_prefill_ms": 1283.2869799985929,
+    "submit_to_first_token_ms": 258494.2262200002,
+    "decode_tokens_per_second": 0.030918977474361835,
+    "visible_tokens": [
+      {
+        "id": 19058,
+        "since_submit_ms": 258494.2262200002
+      },
+      {
+        "id": 236764,
+        "since_submit_ms": 295742.22714399913
+      },
+      {
+        "id": 1590,
+        "since_submit_ms": 324666.2813659987
+      },
+      {
+        "id": 236858,
+        "since_submit_ms": 355522.014492999
+      }
+    ],
+    "finish": "sample limit",
+    "inference_peak_qemu_rss_kib": 1095064
+  }
+}

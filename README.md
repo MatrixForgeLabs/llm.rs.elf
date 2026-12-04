@@ -10,6 +10,20 @@ Boot an x86-64 kernel in QEMU, type a prompt into **Kernel Chat**, and watch a l
 
 The screenshot came directly from the booted kernel's framebuffer. It shows the pinned **MiniCPM5-2B Q8_0** model streaming `2 + 2 = 4`. The capture stopped as soon as the answer appeared, while generation was still active. [Guest serial transcript](bench/results/chat-demo/qemu.log)
 
+## Gemma support
+
+The CPU-only build supports the pinned Gemma 3 270M and 1B models and Gemma 4 E2B. The default Gemma graphical ELF is **218,352 bytes**, and the size-optimized build is **150,480 bytes**. Use `scripts/build-kernel.sh --gemma-chat` for the graphical image.
+
+| E2B on the measured test setup | Result |
+|---|---:|
+| Hosted Rust decode, one CPU thread | 1.022 tok/s |
+| Hosted Rust first token after setup | 2.18 s |
+| QEMU TCG launch to keyboard, median | 215.6 ms |
+| QEMU TCG Enter to first token, median | 138.3 s |
+| QEMU TCG decode, median | 0.0216 tok/s |
+
+The inference workload uses a short prompt and four generated tokens. Physical kernel performance remains unmeasured. [Gemma setup](docs/gemma.md) · [Benchmark methodology and raw samples](docs/gemma-optimization.md)
+
 ## Quick start
 
 Use Linux, the pinned Rust 1.91.1 toolchain, GNU binutils for `objcopy`, and QEMU x86-64 with BIOS firmware. Python 3.11 or newer is required for the automated verification scripts.
@@ -53,7 +67,7 @@ The tested model is a separate **2.50 GiB** MiniCPM5-2B Q8_0 ZAPPM file. Downloa
 | [`src/bin/chat-runner.rs`](src/bin/chat-runner.rs), [`src/bin/host-runner.rs`](src/bin/host-runner.rs) | Hosted chat and token-level comparison |
 | [`tests/`](tests/), [`scripts/`](scripts/) | Generated fixtures, hosted tests and QEMU verification |
 
-## Boot time, image size, and inference metrics
+## MiniCPM boot time, image size, and inference metrics
 
 | Metric | Recorded result |
 |---|---:|
@@ -65,7 +79,7 @@ The tested model is a separate **2.50 GiB** MiniCPM5-2B Q8_0 ZAPPM file. Downloa
 | Graphical boot ELF, size profile | **72,536 bytes** |
 | Graphical boot ELF, speed profile | 96,376 bytes |
 | External MiniCPM5-2B Q8_0 weights | 2,684,620,800 bytes (2.50 GiB) |
-| Prefill throughput, decode throughput, and time to first token | No controlled benchmark published yet |
+| Prefill throughput, decode throughput, and time to first token | Controlled MiniCPM inference benchmark pending |
 
 Startup figures use QEMU 10.0.13 TCG, one qemu64 vCPU, 3 GiB of guest RAM, and the same pinned read-only NVDIMM weights. The host measures from QEMU launch to each serial marker, including emulator and firmware startup. Model ready means the guest has validated the model layout and allocated an inference session. Keyboard ready means the console accepts typing. Neither marker measures generation. The keyboard-ready batch differs from the paired headless/graphical batch, so the two columns should not be subtracted to calculate render time. To repeat these measurements, use [the startup measurement script](scripts/measure-console-startup.py).
 

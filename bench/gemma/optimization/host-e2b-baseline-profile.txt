@@ -1,0 +1,4 @@
+prefix_nanoseconds=[0, 0, 49696596060, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1406417639, 0]
+The story
+total_nanoseconds=[0, 0, 92019779967, 0, 0, 0, 0, 0, 4316544188, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1652521880, 4316570247]
+benchmark context=128 prompt_tokens=10 prefix_tokens=9 output_tokens=2 gguf_parse_ms=74.351 session_ready_ms=1358.362 prefix_ms=51242.119 ttft_ms=73911.005 decode_ms=24338.333 peak_rss_kib=1529444

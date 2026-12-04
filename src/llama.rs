@@ -134,6 +134,7 @@ impl<'m, 'w> Session<'m, 'w> {
                 values,
                 &mut self.scores[..=self.position],
                 &mut self.normalized,
+                1.0 / libm::sqrtf(c.head_dim as f32),
             );
             wo.matvec(&self.normalized, &mut self.projection)?;
             residual(&mut self.x, &self.projection);
@@ -181,7 +182,7 @@ pub fn greedy(logits: &[f32]) -> Option<usize> {
     best
 }
 
-fn residual(state: &mut [f32], delta: &[f32]) {
+pub(crate) fn residual(state: &mut [f32], delta: &[f32]) {
     for (x, d) in state.iter_mut().zip(delta) {
         *x += d;
     }
@@ -206,15 +207,15 @@ fn rope(vector: &mut [f32], frequency: &[f32], position: usize) {
     }
 }
 
-fn attention(
+pub(crate) fn attention(
     c: Config,
     query: &[f32],
     keys: &[f32],
     values: &[f32],
     scores: &mut [f32],
     out: &mut [f32],
+    scale: f32,
 ) {
-    let scale = 1.0 / libm::sqrtf(c.head_dim as f32);
     let group = c.heads / c.kv_heads;
     let width = c.kv_width();
     for (head, (q, output)) in query

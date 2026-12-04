@@ -1,2 +1,5 @@
 /target/
 /.cache/
+/weights/
+/e2b.padded.gguf
+/e2b.pmem

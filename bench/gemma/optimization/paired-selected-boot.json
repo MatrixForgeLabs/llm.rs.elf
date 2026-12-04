@@ -1,0 +1,136 @@
+{
+  "model": "gemma-4-E2B-it-Q4_0.gguf",
+  "image": "boot.elf",
+  "image_bytes": 218344,
+  "qemu": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)",
+  "vcpus": 1,
+  "guest_ram_mib": 512,
+  "boot_samples": [
+    {
+      "launch_to_entry_ms": 345.38803300165455,
+      "entry_to_keyboard_ms": 98.33818399783922,
+      "launch_to_keyboard_ms": 443.7262169994938,
+      "boot_peak_qemu_rss_kib": 197872
+    },
+    {
+      "launch_to_entry_ms": 119.2039380002825,
+      "entry_to_keyboard_ms": 85.99698599937255,
+      "launch_to_keyboard_ms": 205.20092399965506,
+      "boot_peak_qemu_rss_kib": 202960
+    },
+    {
+      "launch_to_entry_ms": 110.56724500303972,
+      "entry_to_keyboard_ms": 86.57446599681862,
+      "launch_to_keyboard_ms": 197.14171099985833,
+      "boot_peak_qemu_rss_kib": 202908
+    },
+    {
+      "launch_to_entry_ms": 119.53594900114695,
+      "entry_to_keyboard_ms": 97.23319900149363,
+      "launch_to_keyboard_ms": 216.76914800264058,
+      "boot_peak_qemu_rss_kib": 198056
+    },
+    {
+      "launch_to_entry_ms": 123.67583100058255,
+      "entry_to_keyboard_ms": 88.77899100116338,
+      "launch_to_keyboard_ms": 212.45482200174592,
+      "boot_peak_qemu_rss_kib": 198684
+    },
+    {
+      "launch_to_entry_ms": 118.08658399968408,
+      "entry_to_keyboard_ms": 88.0145379996975,
+      "launch_to_keyboard_ms": 206.10112199938158,
+      "boot_peak_qemu_rss_kib": 202900
+    },
+    {
+      "launch_to_entry_ms": 114.74611700032256,
+      "entry_to_keyboard_ms": 88.32175099814776,
+      "launch_to_keyboard_ms": 203.06786799847032,
+      "boot_peak_qemu_rss_kib": 202940
+    },
+    {
+      "launch_to_entry_ms": 120.45700900125667,
+      "entry_to_keyboard_ms": 97.59992099861847,
+      "launch_to_keyboard_ms": 218.05692999987514,
+      "boot_peak_qemu_rss_kib": 197916
+    },
+    {
+      "launch_to_entry_ms": 121.92385999878752,
+      "entry_to_keyboard_ms": 95.00519900029758,
+      "launch_to_keyboard_ms": 216.9290589990851,
+      "boot_peak_qemu_rss_kib": 198600
+    },
+    {
+      "launch_to_entry_ms": 122.92903500201646,
+      "entry_to_keyboard_ms": 92.57290099776583,
+      "launch_to_keyboard_ms": 215.5019359997823,
+      "boot_peak_qemu_rss_kib": 198468
+    }
+  ],
+  "comparison": {
+    "image": "baseline.elf",
+    "image_bytes": 218520,
+    "boot_samples": [
+      {
+        "launch_to_entry_ms": 319.51404800202,
+        "entry_to_keyboard_ms": 88.68295499996748,
+        "launch_to_keyboard_ms": 408.19700300198747,
+        "boot_peak_qemu_rss_kib": 324828
+      },
+      {
+        "launch_to_entry_ms": 158.98141900106566,
+        "entry_to_keyboard_ms": 91.74209900083952,
+        "launch_to_keyboard_ms": 250.72351800190518,
+        "boot_peak_qemu_rss_kib": 328668
+      },
+      {
+        "launch_to_entry_ms": 144.0161620012077,
+        "entry_to_keyboard_ms": 89.1646119998768,
+        "launch_to_keyboard_ms": 233.1807740010845,
+        "boot_peak_qemu_rss_kib": 329532
+      },
+      {
+        "launch_to_entry_ms": 148.9700329984771,
+        "entry_to_keyboard_ms": 93.42644900243613,
+        "launch_to_keyboard_ms": 242.39648200091324,
+        "boot_peak_qemu_rss_kib": 329052
+      },
+      {
+        "launch_to_entry_ms": 182.0875210032682,
+        "entry_to_keyboard_ms": 91.87919499890995,
+        "launch_to_keyboard_ms": 273.96671600217815,
+        "boot_peak_qemu_rss_kib": 324944
+      },
+      {
+        "launch_to_entry_ms": 148.4445099995355,
+        "entry_to_keyboard_ms": 92.83522699843161,
+        "launch_to_keyboard_ms": 241.27973699796712,
+        "boot_peak_qemu_rss_kib": 328860
+      },
+      {
+        "launch_to_entry_ms": 166.10590100026457,
+        "entry_to_keyboard_ms": 93.98286800205824,
+        "launch_to_keyboard_ms": 260.0887690023228,
+        "boot_peak_qemu_rss_kib": 324992
+      },
+      {
+        "launch_to_entry_ms": 152.95702400180744,
+        "entry_to_keyboard_ms": 97.02837999793701,
+        "launch_to_keyboard_ms": 249.98540399974445,
+        "boot_peak_qemu_rss_kib": 327828
+      },
+      {
+        "launch_to_entry_ms": 166.75118599960115,
+        "entry_to_keyboard_ms": 97.44658000272466,
+        "launch_to_keyboard_ms": 264.1977660023258,
+        "boot_peak_qemu_rss_kib": 324984
+      },
+      {
+        "launch_to_entry_ms": 154.19904699956533,
+        "entry_to_keyboard_ms": 94.78818199931993,
+        "launch_to_keyboard_ms": 248.98722899888526,
+        "boot_peak_qemu_rss_kib": 328316
+      }
+    ]
+  }
+}

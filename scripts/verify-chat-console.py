@@ -51,18 +51,34 @@ def main():
     models = parser.add_mutually_exclusive_group()
     models.add_argument("--chat-model", type=Path)
     models.add_argument("--full-model", type=Path)
+    models.add_argument("--gemma-model", type=Path)
     parser.add_argument("--wait-first-token", action="store_true",
                         help="wait for the pinned full-model console to emit one token under TCG")
     parser.add_argument("--arithmetic-demo", action="store_true",
                         help="type 2+2? into full-model chat and capture once it replies with 4")
+    parser.add_argument("--gemma-repeat", action="store_true", help="verify a second independent Gemma turn")
     parser.add_argument("--qemu", default="qemu-system-x86_64")
     parser.add_argument("--firmware-dir", type=Path)
     args = parser.parse_args()
+    if args.gemma_repeat and not args.gemma_model:
+        parser.error("--gemma-repeat requires --gemma-model")
     if args.wait_first_token and not args.full_model:
         parser.error("--wait-first-token requires --full-model")
     if args.arithmetic_demo and (not args.full_model or args.wait_first_token):
         parser.error("--arithmetic-demo requires --full-model and replaces --wait-first-token")
     capture = args.capture.resolve()
+    gemma_expected = None
+    if args.gemma_model:
+        reference = json.loads((ROOT / "bench/gemma/cpu-reference.json").read_text())
+        with args.gemma_model.open("rb") as file:
+            digest = hashlib.file_digest(file, "sha256").hexdigest()
+        pinned = next((model for model in reference["models"] if model["sha256"] == digest), None)
+        if pinned is None:
+            parser.error("expected a pinned Gemma GGUF")
+        arithmetic = pinned["cases"][0]
+        # The final ID is the turn-end marker and is consumed by the console.
+        gemma_expected = arithmetic["generated_ids"][:-1]
+
 
     with tempfile.TemporaryDirectory() as directory:
         serial = Path(directory) / "serial.txt"
@@ -73,6 +89,10 @@ def main():
             "-kernel", str(args.image.resolve()),
             "-initrd", str(args.chat_model or ROOT / "tests/fixtures/tiny-llama.zappm"),
         ]
+        if args.gemma_model:
+            size_mib = (args.gemma_model.stat().st_size + (1 << 20) - 1) >> 20
+            command[command.index("-m") + 1] = f"{max(512, size_mib + 256)}M"
+            command[command.index("-initrd") + 1] = str(args.gemma_model.resolve())
         if args.full_model:
             model = args.full_model.resolve(strict=True)
             size = model.stat().st_size
@@ -145,10 +165,44 @@ def main():
                     if args.arithmetic_demo
                     else [("shift", "h"), ("i",), ("x",), ("backspace",), ("ret",)]
                 )
-                for keys in keys_to_type:
-                    qmp("send-key", keys=[{"type": "qcode", "data": key} for key in keys],
-                        **{"hold-time": 40})
-                    time.sleep(0.12)
+                if args.gemma_model:
+                    shifted = {"?": "slash", "+": "equal"}
+                    keys_to_type = []
+                    for char in arithmetic["message"]:
+                        if char in shifted:
+                            keys_to_type.append(("shift", shifted[char]))
+                        elif char.isupper():
+                            keys_to_type.append(("shift", char.lower()))
+                        else:
+                            keys_to_type.append(({" ": "spc", ".": "dot"}.get(char, char),))
+                    keys_to_type.append(("ret",))
+                def type_prompt():
+                    for keys in keys_to_type:
+                        qmp("send-key", keys=[{"type": "qcode", "data": key} for key in keys],
+                            **{"hold-time": 40})
+                        time.sleep(0.12)
+
+                type_prompt()
+                if args.gemma_model:
+                    turns = 2 if args.gemma_repeat else 1
+                    for turn in range(1, turns + 1):
+                        wait_for("console prefill started", count=turn, timeout=30)
+                        print(f"Gemma turn {turn} prefill started.", flush=True)
+                        wait_for("console chat finished ", count=turn, timeout=900, prefix=True)
+                        lines = serial.read_text().splitlines()
+                        ids = [int(line.split()[-1]) for line in lines if line.startswith("console chat token ")]
+                        if ids != gemma_expected * turn or lines.count("console chat finished Ok(End)") != turn:
+                            raise RuntimeError(f"Gemma guest token mismatch: {lines}")
+                        if turn < turns:
+                            type_prompt()
+                    if turns > 1:
+                        heaps = [int(line.split()[-1]) for line in lines if line.startswith("console heap bytes ")]
+                        if len(heaps) != turns or len(set(heaps)) != 1:
+                            raise RuntimeError(f"Gemma session was not reused: {heaps}")
+                    qmp("screendump", filename=str(capture))
+                    print(serial.read_text(), end="")
+                    print(f"PASS: Gemma guest matched the arithmetic fixture: {ids}")
+                    return
                 if args.full_model:
                     wait_for("console prefill started")
                     if args.arithmetic_demo:

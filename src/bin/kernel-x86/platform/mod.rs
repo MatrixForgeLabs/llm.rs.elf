@@ -147,16 +147,17 @@ pub fn boot_model(magic: u32, info: u32) -> Result<&'static [u8], &'static str> 
     let mut external = None;
     if flags & (1 << 2) != 0 && nvdimm_requested(u32_at(header, 16), &kernel)? {
         let handoff = bytes_at(&model);
-        if handoff.len() != 24
-            || &handoff[..8] != b"MFLPMEM1"
-            || u64_at(handoff, 8) != 1 << 32
-            || u64_at(handoff, 16) != 2_684_620_800
-        {
+        if handoff.len() != 24 || &handoff[..8] != b"MFLPMEM1" || u64_at(handoff, 8) != 1 << 32 {
             return Err("invalid NVDIMM descriptor");
         }
-        let region = mapped(1 << 32, 2_684_620_800)?;
-        external = Some(region.clone());
-        model = region;
+        let size = match u64_at(handoff, 16) {
+            2_684_620_800 => 2_684_620_800,
+            #[cfg(feature = "gemma-smoke")]
+            size @ (253_114_496 | 806_058_240 | 2_841_481_184) => size as usize,
+            _ => return Err("invalid NVDIMM descriptor"),
+        };
+        model = mapped(1 << 32, size)?;
+        external = Some(mapped(1 << 32, size.next_multiple_of(4096))?);
     }
     check_map(bytes_at(&map), &pages, &kernel, external.as_ref())?;
     paging::protect_model((model.start & !4095)..((model.end + 4095) & !4095));

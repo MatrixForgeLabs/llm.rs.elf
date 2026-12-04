@@ -194,7 +194,7 @@ fn cancel_requested() -> bool {
 fn submit(
     screen: &mut Framebuffer,
     serial: &mut Serial,
-    chat: &mut Chat<'_, '_>,
+    chat: &mut Backend<'_, '_>,
     message: &str,
 ) -> Result<Finish, Error> {
     screen.turn(message.as_bytes());
@@ -206,9 +206,15 @@ fn submit(
     };
     let _ = writeln!(serial, "console chat started");
     let mut prefilling = false;
-    chat.reply(message, REPLY_TOKENS, |event| match event {
+    chat.reply(message, |event| match event {
         Event::Poll => {
             if !prefilling {
+                #[cfg(feature = "gemma-chat")]
+                let _ = writeln!(
+                    serial,
+                    "console heap bytes {}",
+                    crate::platform::alloc::used()
+                );
                 let _ = writeln!(serial, "console prefill started");
                 prefilling = true;
             }
@@ -253,13 +259,65 @@ fn key(code: u8, shift: bool) -> Option<u8> {
     Some(row[usize::from(code - start)])
 }
 
+enum Backend<'m, 'w> {
+    MiniCpm(Chat<'m, 'w>),
+    #[cfg(feature = "gemma-chat")]
+    Gemma(bare_metal_llm_kernel::gemma_chat::Chat<'w>),
+}
+
+impl Backend<'_, '_> {
+    fn reset(&mut self) {
+        match self {
+            Self::MiniCpm(chat) => chat.reset(),
+            #[cfg(feature = "gemma-chat")]
+            Self::Gemma(_) => {}
+        }
+    }
+
+    fn reply(
+        &mut self,
+        message: &str,
+        event: impl FnMut(Event<'_>) -> bool,
+    ) -> Result<Finish, Error> {
+        match self {
+            Self::MiniCpm(chat) => chat.reply(message, REPLY_TOKENS, event),
+            #[cfg(feature = "gemma-chat")]
+            Self::Gemma(chat) => chat.reply(message, event),
+        }
+    }
+}
+
 pub fn run(model: &Model<'_>, serial: &mut Serial, self_test: impl FnOnce(&mut Serial)) {
+    run_with(serial, self_test, false, || {
+        Chat::new(model).map(Backend::MiniCpm)
+    });
+}
+
+#[cfg(feature = "gemma-chat")]
+pub fn run_gemma(
+    model: &bare_metal_llm_kernel::gguf::Model<'_>,
+    serial: &mut Serial,
+    self_test: impl FnOnce(&mut Serial),
+) {
+    use bare_metal_llm_kernel::gemma_chat::Chat;
+    run_with(serial, self_test, true, || {
+        Chat::new(model).map(Backend::Gemma)
+    });
+}
+
+fn run_with<'m, 'w: 'm>(
+    serial: &mut Serial,
+    self_test: impl FnOnce(&mut Serial),
+    single_turn: bool,
+    init: impl FnOnce() -> Result<Backend<'m, 'w>, Error>,
+) {
     let Some(mut screen) = Framebuffer::init() else {
         let _ = writeln!(serial, "console unavailable: QEMU standard VGA required");
         return;
     };
     let mut self_test = Some(self_test);
-    let mut chat = None;
+    let mut chat: Option<Backend<'m, 'w>> = None;
+    let mut init = Some(init);
     let mut draft = [0; LINE * 3 - 1];
     let mut len = 0_usize;
     let mut shift = 0_u8;
@@ -306,7 +364,7 @@ pub fn run(model: &Model<'_>, serial: &mut Serial, self_test: impl FnOnce(&mut S
             }
             61 => {
                 if let Some(chat) = chat.as_mut() {
-                    Chat::reset(chat);
+                    chat.reset();
                 }
                 len = 0;
                 screen.layout();
@@ -317,7 +375,11 @@ pub fn run(model: &Model<'_>, serial: &mut Serial, self_test: impl FnOnce(&mut S
                     continue;
                 }
                 if chat.is_none() {
-                    match Chat::new(model) {
+                    let Some(init) = init.take() else {
+                        screen.status(b"Chat unavailable. Draft kept.");
+                        continue;
+                    };
+                    match init() {
                         Ok(session) => chat = Some(session),
                         Err(error) => {
                             screen.status(b"Chat unavailable. Draft kept.");
@@ -338,9 +400,13 @@ pub fn run(model: &Model<'_>, serial: &mut Serial, self_test: impl FnOnce(&mut S
                 }
                 screen.composer(&draft[..len]);
                 screen.status(match result {
+                    Ok(Finish::End | Finish::Limit) if single_turn => {
+                        b"Enter sends a new prompt   F3 clears"
+                    }
                     Ok(Finish::End) => b"Enter sends a follow-up   F3 new chat",
                     Ok(Finish::Limit) => b"Reply limit reached   Enter sends a follow-up",
                     Ok(Finish::Cancelled) => b"Cancelled. Draft kept.",
+                    Err(Error::Context) if single_turn => b"Context full. Shorten draft.",
                     Err(Error::Context) => b"Context full. Shorten draft or press F3.",
                     Err(_) => b"Inference failed. Draft kept.",
                 });

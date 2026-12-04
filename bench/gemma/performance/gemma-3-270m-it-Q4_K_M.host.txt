@@ -1,0 +1,2 @@
+An orchid is a beautiful and unique flower that thrives in moist
+benchmark context=128 prompt_tokens=16 prefix_tokens=15 output_tokens=12 gguf_parse_ms=13.730 session_ready_ms=145.891 prefix_ms=3290.535 ttft_ms=3713.724 decode_ms=4732.832 peak_rss_kib=267104

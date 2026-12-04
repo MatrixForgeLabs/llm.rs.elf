@@ -1,0 +1,9 @@
+Gemma prefill started.
+P2 boot
+console ready
+console chat started
+console prefill started
+console chat token 236812
+console chat token 107
+console chat finished Ok(End)
+PASS: Gemma guest matched the arithmetic fixture: [236812, 107]

@@ -1,0 +1,35 @@
+{
+  "model": "gemma-4-E2B-it-Q4_0.gguf",
+  "image": "boot.elf",
+  "image_bytes": 218344,
+  "qemu": "QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)",
+  "vcpus": 1,
+  "guest_ram_mib": 512,
+  "boot_samples": [
+    {
+      "launch_to_entry_ms": 772.9571269956068,
+      "entry_to_keyboard_ms": 91.38904599967645,
+      "launch_to_keyboard_ms": 864.3461729952833,
+      "boot_peak_qemu_rss_kib": 198620
+    }
+  ],
+  "inference": {
+    "launch_to_entry_ms": 114.40658799983794,
+    "entry_to_keyboard_ms": 108.48044999875128,
+    "launch_to_keyboard_ms": 222.88703799858922,
+    "boot_peak_qemu_rss_kib": 197484,
+    "prompt": "Write one sentence about an orchid.",
+    "submit_to_prefill_ms": 2622.6723389991093,
+    "submit_to_first_token_ms": 196535.4560420019,
+    "decode_tokens_per_second": null,
+    "visible_tokens": [
+      {
+        "id": 818,
+        "since_submit_ms": 196535.4560420019
+      }
+    ],
+    "finish": "sample limit",
+    "inference_peak_qemu_rss_kib": 1657844,
+    "heap_bytes": 36235480
+  }
+}

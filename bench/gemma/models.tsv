@@ -1,0 +1,3 @@
+lmstudio-community/gemma-3-270m-it-GGUF 2a3f11cd1f383dc6fa7d34c34aef9e44d5bdedf2 gemma-3-270m-it-Q4_K_M.gguf 9b06391b17444a1ea4d0747145b54722b57bd32df715cc436d6011b8c356622a
+ggml-org/gemma-3-1b-it-GGUF f9c28bcd85737ffc5aef028638d3341d49869c27 gemma-3-1b-it-Q4_K_M.gguf 8ccc5cd1f1b3602548715ae25a66ed73fd5dc68a210412eea643eb20eb75a135
+ggml-org/gemma-4-E2B-it-GGUF 2a8538c2e2d4687953a86c422c7c623cfd022880 gemma-4-E2B-it-Q4_0.gguf 8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52
