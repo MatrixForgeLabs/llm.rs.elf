@@ -4,23 +4,36 @@ A bare-metal LLM inference kernel in Rust.
 
 Boot an x86-64 kernel in QEMU, type a prompt into **Kernel Chat**, and watch a local model generate a reply directly in the guest. The kernel owns the framebuffer, keyboard input, and model memory. The guest requires no Linux installation, browser, or inference server. The same Rust inference engine also runs as a normal Linux program for testing and comparison.
 
-[Try it in QEMU](#quick-start) · [Build with the full model](REPRODUCE.md) · [Download the alpha source](https://github.com/MatrixForgeLabs/llm.rs.elf/releases/tag/v0.1.0-alpha.1)
+[Try it in QEMU](#quick-start) · [Build with the full model](REPRODUCE.md) · [Download the alpha source](https://github.com/MatrixForgeLabs/llm.rs.elf/releases/tag/v0.1.0-alpha.2)
 
 ![Kernel Chat showing the user prompt 2+2? and the streamed answer 2 + 2 = 4](bench/results/chat-demo/arithmetic.png)
 
 The screenshot came directly from the booted kernel's framebuffer. It shows the pinned **MiniCPM5-2B Q8_0** model streaming `2 + 2 = 4`. The capture stopped as soon as the answer appeared, while generation was still active. [Guest serial transcript](bench/results/chat-demo/qemu.log)
 
-## Gemma support
+## Choose a model backend
 
-The CPU-only build supports the pinned Gemma 3 270M and 1B models and Gemma 4 E2B. The default Gemma graphical ELF is **218,352 bytes**, and the size-optimized build is **150,480 bytes**. Use `scripts/build-kernel.sh --gemma-chat` for the graphical image.
+Build a smaller ELF for one model family, or build one ELF that can boot with all three. Select the weights at boot. The kernel detects the MiniCPM ZAPPM header or the Gemma architecture declared in the GGUF metadata. Reboot the same all-models ELF with a different weights file to switch models.
+
+| Build flag | Supported models | Stripped ELF | QEMU launch to keyboard, single / all-models |
+|---|---|---:|---:|
+| `--minicpm-chat` | MiniCPM5-2B ZAPPM | 76,648 B | 99.2 / 166.2 ms |
+| `--gemma3-chat` | Gemma 3 270M and 1B GGUF | 156,776 B | 271.6 / 339.0 ms |
+| `--gemma4-chat` | Gemma 4 E2B GGUF | 173,208 B | 278.4 / 303.0 ms |
+| `--all-models-chat` | All three backends | **206,040 B** | See paired runs above |
+
+ELF sizes exclude weights. Boot times are medians of five alternating launches per image under QEMU TCG, using the same weights and loading method within each row. The same all-models ELF passed typed chat tests with real Gemma 3 270M weights and the generated MiniCPM fixture. [Build instructions and raw boot samples](docs/model-backends.md)
+
+## Gemma inference performance
+
+The Gemma 4-only build produced its first token **134.5 seconds** after Enter in a single QEMU TCG run. Earlier measurements on the 218,352-byte mixed build and the hosted Rust runner provide the decode figures below.
 
 | E2B on the measured test setup | Result |
 |---|---:|
 | Hosted Rust decode, one CPU thread | 1.022 tok/s |
 | Hosted Rust first token after setup | 2.18 s |
-| QEMU TCG launch to keyboard, median | 215.6 ms |
-| QEMU TCG Enter to first token, median | 138.3 s |
-| QEMU TCG decode, median | 0.0216 tok/s |
+| Earlier mixed build, QEMU TCG launch to keyboard, median | 215.6 ms |
+| Earlier mixed build, QEMU TCG Enter to first token, median | 138.3 s |
+| Earlier mixed build, QEMU TCG decode, median | 0.0216 tok/s |
 
 The inference workload uses a short prompt and four generated tokens. Physical kernel performance remains unmeasured. [Gemma setup](docs/gemma.md) · [Benchmark methodology and raw samples](docs/gemma-optimization.md)
 
@@ -33,7 +46,7 @@ git clone https://github.com/MatrixForgeLabs/llm.rs.elf.git
 cd llm.rs.elf
 rustup target add x86_64-unknown-none
 cargo fetch --locked
-image="$(scripts/build-kernel.sh --chat-console)"
+image="$(scripts/build-kernel.sh --minicpm-chat)"
 qemu-system-x86_64 -accel tcg -cpu qemu64 -m 128M -smp 1 \
   -vga std -serial stdio -monitor none -nic none \
   -kernel "$image" -initrd tests/fixtures/tiny-chat.zappm
@@ -55,9 +68,9 @@ The tested model is a separate **2.50 GiB** MiniCPM5-2B Q8_0 ZAPPM file. Downloa
 ## How it works
 
 1. **Boot.** A small assembly entry point accepts the Multiboot handoff, sets up x86-64 long mode and page tables, and transfers control to Rust. The kernel validates the memory map and model range, then marks the model pages read-only. Mutable working memory stays separate.
-2. **Load.** The ZAPPM reader checks the tensor directory, shapes, offsets, and supported weight types before exposing them to the engine. The full weights are mapped separately from the executable.
-3. **Infer.** The shared Llama-style engine uses FP32 working values, a KV cache, Q8_0 weight blocks, and greedy token selection. The kernel uses a small SSE2 routine for the scalar Q8_0 reduction.
-4. **Chat.** The console becomes ready before inference starts. Enter encodes the draft with the model's byte-level tokenizer, adds chat delimiters, and streams generated token pieces to the framebuffer. Completed turns remain in the KV cache for follow-ups.
+2. **Load.** The model loader selects a statically linked backend and validates the ZAPPM or GGUF tensor directory. The weights stay mapped separately from the executable.
+3. **Infer.** The backend selects the model graph and weight operations. The x86-64 backend uses packed SSE2 reductions for supported weight formats.
+4. **Chat.** The keyboard is ready before inference starts. Enter hands the prompt to the selected backend, which owns tokenization, chat formatting, and conversation state. Token pieces stream to the framebuffer.
 
 | Code | Role |
 |---|---|
@@ -67,7 +80,9 @@ The tested model is a separate **2.50 GiB** MiniCPM5-2B Q8_0 ZAPPM file. Downloa
 | [`src/bin/chat-runner.rs`](src/bin/chat-runner.rs), [`src/bin/host-runner.rs`](src/bin/host-runner.rs) | Hosted chat and token-level comparison |
 | [`tests/`](tests/), [`scripts/`](scripts/) | Generated fixtures, hosted tests and QEMU verification |
 
-## MiniCPM boot time, image size, and inference metrics
+## Full-model MiniCPM baseline
+
+These measurements predate backend selection and use the full MiniCPM weights. The build-profile table above uses the generated MiniCPM fixture.
 
 | Metric | Recorded result |
 |---|---:|
@@ -90,7 +105,7 @@ For a future performance comparison, report **prefill tokens/s** for prompt proc
 ## Alpha status
 
 - **Verified** under QEMU TCG on x86-64. The verification suite checks headless token parity, malformed-module rejection, exception reporting, and two graphical fixture turns. The full-model demo records a real generated answer.
-- **Current chat limits.** ASCII prompts, one inference stream, 128 token positions of context, and up to 16 output tokens per turn. The screen displays the current exchange while the engine retains earlier turns in context.
+- **Current chat limits.** ASCII prompts, one inference stream, 128 token positions of context, and up to 16 output tokens per turn. The screen displays the current exchange. MiniCPM retains earlier turns within its context limit. Gemma currently handles each turn independently.
 - **Research still open.** Physical hardware boot, matched startup and inference performance, longer conversations, richer display and input, and a hosted Android/Termux build. QEMU results describe the emulated setup.
 
 If you report a bug, include your commit or release tag, Rust and QEMU versions, the command you ran, and the relevant serial output. Run [the verification commands](REPRODUCE.md) to reproduce the checked alpha paths.

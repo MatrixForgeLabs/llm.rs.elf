@@ -1,0 +1,55 @@
+QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)
+qemu-system-x86_64 -accel tcg -cpu qemu64 -m 128M -smp 1 -display none -serial stdio -monitor none -nic none -no-reboot -kernel kernel-x86.multiboot.elf
+Fixture boot 1
+P2 boot
+model backend minicpm
+P2 model_ready_tsc_ticks 9265178
+P2 token 0 1 15
+P2 token 1 3 10
+P2 first_token_tsc_ticks 111948902
+P2 token 2 6 5
+P2 token 3 5 8
+P2 token 4 8 10
+P2 token 5 10 10
+P2 elapsed_tsc_ticks 123670378
+P2 complete
+Fixture boot 2
+P2 boot
+model backend minicpm
+P2 model_ready_tsc_ticks 8957624
+P2 token 0 1 15
+P2 token 1 3 10
+P2 first_token_tsc_ticks 30718558
+P2 token 2 6 5
+P2 token 3 5 8
+P2 token 4 8 10
+P2 token 5 10 10
+P2 elapsed_tsc_ticks 42927170
+P2 complete
+Missing module
+P2 boot
+P2 error handoff expected one model module
+Truncated model
+P2 boot
+P2 error inference Header
+Out-of-bounds tensor directory
+P2 boot
+P2 error inference Bounds
+Invalid NVDIMM descriptor
+P2 boot
+P2 error handoff invalid NVDIMM descriptor
+Exception handler via QMP NMI
+P2 boot
+model backend minicpm
+P2 model_ready_tsc_ticks 10027576
+P2 token 0 1 15
+P2 token 1 3 10
+P2 first_token_tsc_ticks 31150210
+P2 token 2 6 5
+P2 token 3 5 8
+P2 token 4 8 10
+P2 token 5 10 10
+P2 elapsed_tsc_ticks 41827292
+P2 complete
+P2 exception
+PASS: token parity, malformed module rejection and exception reporting

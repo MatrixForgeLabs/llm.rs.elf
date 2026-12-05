@@ -113,7 +113,9 @@ impl<'a> Session<'a> {
             .string("general.architecture")?
             .ok_or(Error::Architecture)?;
         let gemma4 = match architecture {
+            #[cfg(any(not(target_os = "none"), feature = "gemma3-backend"))]
             "gemma3" => false,
+            #[cfg(any(not(target_os = "none"), feature = "gemma4-backend"))]
             "gemma4" => true,
             _ => return Err(Error::Architecture),
         };

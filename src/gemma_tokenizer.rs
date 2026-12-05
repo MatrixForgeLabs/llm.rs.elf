@@ -43,18 +43,22 @@ impl Default for Encoder {
 }
 
 enum Rules<'a> {
+    #[cfg(any(not(target_os = "none"), feature = "gemma3-backend"))]
     SentencePiece(&'a [u8]),
+    #[cfg(any(not(target_os = "none"), feature = "gemma4-backend"))]
     Ranked(Vec<Merge<'a>>),
 }
 
 // Borrow the GGUF string and store two 32-bit indices. Sorting in place
 // avoids retaining both a collection buffer and a tree in the guest arena.
+#[cfg(any(not(target_os = "none"), feature = "gemma4-backend"))]
 struct Merge<'a> {
     pair: &'a str,
     separator: u32,
     rank: u32,
 }
 
+#[cfg(any(not(target_os = "none"), feature = "gemma4-backend"))]
 impl<'a> Merge<'a> {
     fn key(&self) -> (&'a str, &'a str) {
         let separator = self.separator as usize;
@@ -98,6 +102,7 @@ impl<'a> Tokenizer<'a> {
             model.string("general.architecture")?,
             model.string("tokenizer.ggml.model")?,
         ) {
+            #[cfg(any(not(target_os = "none"), feature = "gemma3-backend"))]
             (Some("gemma3"), Some("llama")) => {
                 let scores = model
                     .array("tokenizer.ggml.scores", 6)?
@@ -111,6 +116,7 @@ impl<'a> Tokenizer<'a> {
                     "<end_of_turn>",
                 )
             }
+            #[cfg(any(not(target_os = "none"), feature = "gemma4-backend"))]
             (Some("gemma4"), Some("gemma4")) => {
                 let merges = model
                     .strings("tokenizer.ggml.merges")?
@@ -228,7 +234,9 @@ impl<'a> Tokenizer<'a> {
         boundaries: &mut Vec<usize>,
     ) -> Result<(), Error> {
         match &self.rules {
+            #[cfg(any(not(target_os = "none"), feature = "gemma3-backend"))]
             Rules::SentencePiece(_) => self.merge(normalized, output, boundaries),
+            #[cfg(any(not(target_os = "none"), feature = "gemma4-backend"))]
             Rules::Ranked(_) => {
                 let mut start = 0;
                 let mut previous = None;
@@ -251,6 +259,7 @@ impl<'a> Tokenizer<'a> {
         output: &mut Vec<usize>,
         boundaries: &mut Vec<usize>,
     ) -> Result<(), Error> {
+        #[cfg(any(not(target_os = "none"), feature = "gemma4-backend"))]
         if matches!(self.rules, Rules::Ranked(_))
             && text.bytes().all(|b| b == b'\n')
             && let Some(&id) = self.ids.get(text)
@@ -264,14 +273,17 @@ impl<'a> Tokenizer<'a> {
         loop {
             let mut best = None;
             for (index, window) in boundaries.windows(3).enumerate() {
-                let [a, b, c] = [window[0], window[1], window[2]];
+                let (a, c) = (window[0], window[2]);
                 let priority = match &self.rules {
+                    #[cfg(any(not(target_os = "none"), feature = "gemma3-backend"))]
                     Rules::SentencePiece(scores) => self
                         .ids
                         .get(&text[a..c])
                         .map(|&token| f32::from_bits(word(scores, token)) as f64),
+                    #[cfg(any(not(target_os = "none"), feature = "gemma4-backend"))]
                     Rules::Ranked(ranks) => {
-                        let key = (&text[a..b], &text[b..c]);
+                        let middle = window[1];
+                        let key = (&text[a..middle], &text[middle..c]);
                         // The previous map kept the last entry for duplicate keys.
                         let end = ranks.partition_point(|entry| entry.key() <= key);
                         end.checked_sub(1)

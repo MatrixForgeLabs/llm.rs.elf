@@ -1,0 +1,15 @@
+minicpm gemma3
+P2 boot
+P2 error inference model backend gemma3 is not included in this image
+gemma3 gemma4
+P2 boot
+P2 error inference model backend gemma4 is not included in this image
+gemma4 gemma3
+P2 boot
+P2 error inference model backend gemma3 is not included in this image
+gemma4 minicpm
+P2 boot
+P2 error inference model backend minicpm is not included in this image
+all-models unknown
+P2 boot
+P2 error inference unsupported GGUF architecture

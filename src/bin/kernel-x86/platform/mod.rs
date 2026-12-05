@@ -152,7 +152,6 @@ pub fn boot_model(magic: u32, info: u32) -> Result<&'static [u8], &'static str> 
         }
         let size = match u64_at(handoff, 16) {
             2_684_620_800 => 2_684_620_800,
-            #[cfg(feature = "gemma-smoke")]
             size @ (253_114_496 | 806_058_240 | 2_841_481_184) => size as usize,
             _ => return Err("invalid NVDIMM descriptor"),
         };

@@ -1,6 +1,7 @@
 # Gemma CPU research build
 
 [First-party Rust performance and QEMU measurements](gemma-performance.md)
+Choose which architectures to include with the [model backend build profiles](model-backends.md).
 The first Gemma pass covers Gemma 3 270M IT, Gemma 3 1B IT and Gemma 4 E2B IT. The three pinned GGUFs are in [the model manifest](../bench/gemma/models.tsv). Keep them outside Git.
 
 The Rust runner and the opt-in x86-64 guest share the inference graph. The guest uses SSE2 dot products for the supported packed formats. The guest accepts a read-only Multiboot module or, for the pinned sizes, a read-only QEMU NVDIMM. The desktop console initializes the tokenizer and inference session when the first prompt is submitted. It supports ASCII prompts, independent turns, a 128-position context and up to 16 generated tokens per turn. The hosted runner supports up to 512 positions and uses a read-only file mapping on Linux. Keep the input file immutable while the runner is using it.

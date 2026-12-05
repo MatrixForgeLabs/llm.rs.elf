@@ -4,9 +4,13 @@ use core::{
     sync::atomic::{AtomicUsize, Ordering::Relaxed},
 };
 
-const HEAP_SIZE: usize = if cfg!(feature = "gemma-chat") {
-    64
-} else if cfg!(feature = "gemma-smoke") {
+const HEAP_SIZE: usize = if cfg!(all(model_gemma, feature = "chat-console")) {
+    if cfg!(feature = "gemma4-backend") {
+        64
+    } else {
+        32
+    }
+} else if cfg!(model_gemma) {
     8
 } else if cfg!(feature = "chat-console") {
     13
@@ -25,7 +29,7 @@ struct Bump(AtomicUsize);
 #[global_allocator]
 static ALLOCATOR: Bump = Bump(AtomicUsize::new(HEAP_SIZE));
 
-#[cfg(feature = "gemma-chat")]
+#[cfg(all(model_gemma, feature = "chat-console"))]
 pub fn used() -> usize {
     ALLOCATOR.0.load(Relaxed)
 }

@@ -10,7 +10,10 @@ font8x8 = { version = "=0.3.1", default-features = false, optional = true }
 
 [features]
 kernel = []
-gemma-smoke = ["kernel"]
+minicpm-backend = ["kernel"]
+gemma3-backend = ["kernel"]
+gemma4-backend = ["kernel"]
+gemma-smoke = ["minicpm-backend", "gemma3-backend", "gemma4-backend"]
 gemma-chat = ["gemma-smoke", "chat-console"]
 chat-console = ["kernel", "dep:font8x8"]
 

@@ -1,0 +1,13 @@
+P2 boot
+model backend minicpm
+P2 model_ready_tsc_ticks 9269182
+console ready
+console chat started
+console prefill started
+console chat token 6
+console chat finished Ok(End)
+console chat started
+console prefill started
+console chat token 6
+console chat finished Ok(End)
+PASS: Enter submits, two turns decode OK and stop at EOS

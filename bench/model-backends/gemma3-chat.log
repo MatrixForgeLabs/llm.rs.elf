@@ -1,0 +1,11 @@
+Gemma turn 1 prefill started.
+P2 boot
+model backend gemma3
+console ready
+console chat started
+console heap bytes 20386744
+console prefill started
+console chat token 236778
+console chat token 107
+console chat finished Ok(End)
+PASS: Gemma guest matched the arithmetic fixture: [236778, 107]

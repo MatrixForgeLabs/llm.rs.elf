@@ -4,10 +4,12 @@ cd "$(dirname "$0")/.."
 
 case "${1:-}" in
     "") feature=kernel; default_dir=target ;;
-    --chat-console) feature=chat-console; default_dir=target/chat ;;
+    --chat-console|--minicpm-chat) feature=chat-console; default_dir=target/chat ;;
     --gemma-smoke) feature=gemma-smoke; default_dir=target/gemma ;;
-    --gemma-chat) feature=gemma-chat; default_dir=target/gemma-chat ;;
-    *) echo "usage: $0 [--chat-console | --gemma-smoke | --gemma-chat]" >&2; exit 2 ;;
+    --gemma-chat|--all-models-chat) feature=gemma-chat; default_dir=target/gemma-chat ;;
+    --gemma3-chat) feature=chat-console,gemma3-backend; default_dir=target/gemma3-chat ;;
+    --gemma4-chat) feature=chat-console,gemma4-backend; default_dir=target/gemma4-chat ;;
+    *) echo "usage: $0 [--minicpm-chat | --gemma3-chat | --gemma4-chat | --all-models-chat | --gemma-smoke]" >&2; exit 2 ;;
 esac
 target_dir=${CARGO_TARGET_DIR:-$default_dir}
 if [[ "$target_dir" != /* ]]; then
@@ -16,9 +18,10 @@ fi
 export CARGO_TARGET_DIR="$target_dir"
 kernel_flags=(-C relocation-model=static)
 case "$feature" in
-    gemma-chat)
+    gemma-chat|chat-console,gemma?-backend)
         # Use the target's code model to match Rust's prebuilt alloc crate.
         export CARGO_PROFILE_RELEASE_LTO=${CARGO_PROFILE_RELEASE_LTO:-thin}
+        export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=${CARGO_PROFILE_RELEASE_CODEGEN_UNITS:-1}
         ;;
     chat-console)
         export CARGO_PROFILE_RELEASE_OPT_LEVEL=${CARGO_PROFILE_RELEASE_OPT_LEVEL:-z}

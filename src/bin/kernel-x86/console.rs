@@ -1,13 +1,16 @@
 //! Early graphical console for QEMU standard VGA and a translated PS/2 keyboard.
 
 use bare_metal_llm_kernel::{
-    chat::{Chat, Event, Finish, REPLY_TOKENS},
-    zappm::{Error, Model},
+    chat::{Event, Finish},
+    zappm::Error,
 };
 use core::{arch::asm, fmt::Write, hint::spin_loop};
 use font8x8::legacy::BASIC_LEGACY;
 
-use crate::platform::Serial;
+use crate::{
+    model::{Conversation, Model},
+    platform::Serial,
+};
 
 const WIDTH: usize = 960;
 const HEIGHT: usize = 600;
@@ -194,7 +197,7 @@ fn cancel_requested() -> bool {
 fn submit(
     screen: &mut Framebuffer,
     serial: &mut Serial,
-    chat: &mut Backend<'_, '_>,
+    chat: &mut Conversation<'_>,
     message: &str,
 ) -> Result<Finish, Error> {
     screen.turn(message.as_bytes());
@@ -209,7 +212,7 @@ fn submit(
     chat.reply(message, |event| match event {
         Event::Poll => {
             if !prefilling {
-                #[cfg(feature = "gemma-chat")]
+                #[cfg(model_gemma)]
                 let _ = writeln!(
                     serial,
                     "console heap bytes {}",
@@ -259,65 +262,15 @@ fn key(code: u8, shift: bool) -> Option<u8> {
     Some(row[usize::from(code - start)])
 }
 
-enum Backend<'m, 'w> {
-    MiniCpm(Chat<'m, 'w>),
-    #[cfg(feature = "gemma-chat")]
-    Gemma(bare_metal_llm_kernel::gemma_chat::Chat<'w>),
-}
-
-impl Backend<'_, '_> {
-    fn reset(&mut self) {
-        match self {
-            Self::MiniCpm(chat) => chat.reset(),
-            #[cfg(feature = "gemma-chat")]
-            Self::Gemma(_) => {}
-        }
-    }
-
-    fn reply(
-        &mut self,
-        message: &str,
-        event: impl FnMut(Event<'_>) -> bool,
-    ) -> Result<Finish, Error> {
-        match self {
-            Self::MiniCpm(chat) => chat.reply(message, REPLY_TOKENS, event),
-            #[cfg(feature = "gemma-chat")]
-            Self::Gemma(chat) => chat.reply(message, event),
-        }
-    }
-}
-
 pub fn run(model: &Model<'_>, serial: &mut Serial, self_test: impl FnOnce(&mut Serial)) {
-    run_with(serial, self_test, false, || {
-        Chat::new(model).map(Backend::MiniCpm)
-    });
-}
-
-#[cfg(feature = "gemma-chat")]
-pub fn run_gemma(
-    model: &bare_metal_llm_kernel::gguf::Model<'_>,
-    serial: &mut Serial,
-    self_test: impl FnOnce(&mut Serial),
-) {
-    use bare_metal_llm_kernel::gemma_chat::Chat;
-    run_with(serial, self_test, true, || {
-        Chat::new(model).map(Backend::Gemma)
-    });
-}
-
-fn run_with<'m, 'w: 'm>(
-    serial: &mut Serial,
-    self_test: impl FnOnce(&mut Serial),
-    single_turn: bool,
-    init: impl FnOnce() -> Result<Backend<'m, 'w>, Error>,
-) {
+    let single_turn = model.single_turn();
     let Some(mut screen) = Framebuffer::init() else {
         let _ = writeln!(serial, "console unavailable: QEMU standard VGA required");
         return;
     };
     let mut self_test = Some(self_test);
-    let mut chat: Option<Backend<'m, 'w>> = None;
-    let mut init = Some(init);
+    let mut chat: Option<Conversation<'_>> = None;
+    let mut init = Some(|| model.conversation());
     let mut draft = [0; LINE * 3 - 1];
     let mut len = 0_usize;
     let mut shift = 0_u8;

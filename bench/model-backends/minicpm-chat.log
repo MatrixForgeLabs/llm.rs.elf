@@ -1,0 +1,15 @@
+P2 boot
+model backend minicpm
+P2 model_ready_tsc_ticks 10933286
+console ready
+console chat started
+console heap bytes 21880
+console prefill started
+console chat token 6
+console chat finished Ok(End)
+console chat started
+console heap bytes 21880
+console prefill started
+console chat token 6
+console chat finished Ok(End)
+PASS: Enter submits, two turns decode OK and stop at EOS

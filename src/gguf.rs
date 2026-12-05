@@ -74,6 +74,37 @@ fn scalar_bytes(kind: u32) -> Result<usize, Error> {
     }
 }
 
+fn header(bytes: &[u8]) -> Result<(Reader<'_>, usize, usize), Error> {
+    let mut reader = Reader(bytes);
+    if reader.bytes(4)? != b"GGUF" || reader.u32()? != 3 {
+        return Err(Error::Format);
+    }
+    let tensors = reader.size()?;
+    let metadata = reader.size()?;
+    if tensors > 4096 || metadata > 4096 {
+        return Err(Error::Unsupported);
+    }
+    Ok((reader, tensors, metadata))
+}
+
+/// Read the declared GGUF architecture without allocating a tensor directory.
+/// A successful probe still requires full model validation before inference.
+pub fn architecture(bytes: &[u8]) -> Result<&str, Error> {
+    let (mut reader, _, metadata) = header(bytes)?;
+    for _ in 0..metadata {
+        let key = reader.string()?;
+        let kind = reader.u32()?;
+        if key == "general.architecture" {
+            if kind != 8 {
+                return Err(Error::Format);
+            }
+            return reader.string();
+        }
+        reader.value(kind)?;
+    }
+    Err(Error::Format)
+}
+
 pub struct Model<'a> {
     metadata: BTreeMap<&'a str, (u32, &'a [u8])>,
     tensors: BTreeMap<&'a str, Tensor<'a>>,
@@ -81,15 +112,7 @@ pub struct Model<'a> {
 
 impl<'a> Model<'a> {
     pub fn parse(bytes: &'a [u8]) -> Result<Self, Error> {
-        let mut reader = Reader(bytes);
-        if reader.bytes(4)? != b"GGUF" || reader.u32()? != 3 {
-            return Err(Error::Format);
-        }
-        let tensors = reader.size()?;
-        let metadata = reader.size()?;
-        if tensors > 4096 || metadata > 4096 {
-            return Err(Error::Unsupported);
-        }
+        let (mut reader, tensors, metadata) = header(bytes)?;
         let mut model = Self {
             metadata: BTreeMap::new(),
             tensors: BTreeMap::new(),
@@ -186,6 +209,7 @@ impl<'a> Model<'a> {
         self.read(key, 6, |mut reader| reader.u32().map(f32::from_bits))
     }
 
+    #[cfg(any(not(target_os = "none"), model_gemma))]
     pub(crate) fn strings(
         &self,
         key: &str,
@@ -200,6 +224,7 @@ impl<'a> Model<'a> {
         })
     }
 
+    #[cfg(any(not(target_os = "none"), model_gemma))]
     pub(crate) fn array(&self, key: &str, element: u32) -> Result<Option<&'a [u8]>, Error> {
         self.read(key, 9, |mut reader| {
             if reader.u32()? != element {
@@ -274,6 +299,7 @@ impl Tensor<'_> {
         Ok(())
     }
 
+    #[cfg(any(not(target_os = "none"), model_gemma))]
     pub(crate) fn matvec(
         self,
         input: &[f32],
@@ -285,7 +311,7 @@ impl Tensor<'_> {
         }
         #[cfg(all(
             target_arch = "x86_64",
-            any(target_os = "linux", all(target_os = "none", feature = "gemma-smoke"))
+            any(target_os = "linux", all(target_os = "none", model_gemma))
         ))]
         if let Some(dot) = crate::gemma_dot::packed_row(self.dtype, input.len()) {
             for (row, value) in self.data.chunks_exact(self.row_bytes).zip(output) {
